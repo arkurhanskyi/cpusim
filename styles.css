@@ -1,0 +1,301 @@
+:root {
+    --bg-color: #121212;
+    --panel-bg: #1e1e1e;
+    --accent: #00ffcc;
+    --text: #ffffff;
+    --text-dim: #aaaaaa;
+}
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text);
+    overflow-x: hidden;
+}
+
+header {
+    background-color: #181818;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #333;
+}
+
+h1 { margin: 0; font-size: 1.5rem; color: var(--accent); }
+
+nav button {
+    background: none;
+    border: 1px solid #444;
+    color: var(--text-dim);
+    padding: 10px 15px;
+    margin-left: 5px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.3s;
+}
+
+nav button.active, nav button:hover {
+    background: var(--accent);
+    color: #000;
+    font-weight: bold;
+}
+
+.tab-content { display: none; padding: 20px; }
+.tab-content.active { display: block; }
+
+/* Рівень 1: 3D */
+#macro { position: relative; height: calc(100vh - 80px); padding: 0;}
+#canvas-container { width: 100%; height: 100%; }
+.controls-panel {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    background: rgba(30, 30, 30, 0.85);
+    padding: 15px;
+    border-radius: 8px;
+    backdrop-filter: blur(5px);
+    border: 1px solid #444;
+    max-width: 300px;
+}
+.controls-panel button {
+    background: var(--accent);
+    border: none;
+    padding: 10px;
+    width: 100%;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 4px;
+    margin-top: 10px;
+}
+.info-box { margin-top: 15px; font-size: 0.9rem; color: #ffeb3b; }
+
+/* Рівень 2: Архітектура */
+.arch-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; height: 80vh; }
+.arch-panel { background: var(--panel-bg); padding: 20px; border-radius: 8px; }
+.action-btn { background: #2196f3; color: white; border: none; padding: 12px; font-size: 1rem; cursor: pointer; border-radius: 4px; width: 100%; margin-bottom: 10px;}
+#reset-btn { background: #f44336; color: white; border: none; padding: 8px; cursor: pointer; border-radius: 4px; width: 100%; }
+.cycle-status { margin-top: 15px; font-size: 1.1rem; }
+.highlight { color: var(--accent); font-weight: bold; }
+
+ul { list-style-type: none; padding: 0; }
+li { padding: 8px; background: #2a2a2a; margin-bottom: 5px; border-radius: 4px; }
+li.active-inst { border-left: 4px solid var(--accent); background: #333; font-weight: bold; }
+
+.arch-diagram { 
+    background: var(--panel-bg); 
+    border-radius: 8px; 
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-around;
+    padding: 20px;
+}
+.block { 
+    width: 200px; padding: 20px; text-align: center; border-radius: 8px; font-weight: bold;
+    transition: box-shadow 0.3s;
+}
+.cu { background: #ab47bc; }
+.alu { background: #ff9800; }
+.registers { display: flex; gap: 10px; }
+.reg { background: #2e7d32; padding: 15px; border-radius: 6px; font-weight: bold; min-width: 80px; text-align: center;}
+.bus { width: 80%; height: 10px; background: #555; text-align: center; font-size: 0.8rem; line-height: 10px; position: relative; }
+
+.glow { box-shadow: 0 0 20px var(--accent); }
+
+/* Рівень 3: Транзистори */
+.transistor-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.panel { background: var(--panel-bg); padding: 20px; border-radius: 8px; }
+.btn-off { background: #f44336; color: white; padding: 10px 20px; border: none; font-size: 1.2rem; cursor: pointer; border-radius: 4px;}
+.btn-on { background: #4caf50; color: white; padding: 10px 20px; border: none; font-size: 1.2rem; cursor: pointer; border-radius: 4px;}
+.badge-off { background: #f44336; padding: 5px 10px; border-radius: 4px; font-weight: bold; }
+.badge-on { background: #4caf50; padding: 5px 10px; border-radius: 4px; font-weight: bold; }
+.canvas-transistor { background: var(--panel-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px; padding: 20px;}
+/* ... попередні стилі залишаються ... */
+
+.controls-panel {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    background: rgba(25, 25, 25, 0.9);
+    padding: 20px;
+    border-radius: 10px;
+    backdrop-filter: blur(10px);
+    border: 1px solid #444;
+    max-width: 320px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    z-index: 10; /* Щоб панель завжди була поверх 3D */
+}
+.controls-panel h3 { margin-top: 0; color: #fff; }
+.hint { font-size: 0.85rem; color: #aaa; margin-bottom: 15px; line-height: 1.5; }
+
+.controls-panel button {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 12px;
+    width: 100%;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: transform 0.2s, background 0.2s;
+}
+.controls-panel button:hover {
+    background: #00cca3;
+    transform: translateY(-2px);
+}
+
+.info-box { 
+    margin-top: 20px; 
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 6px;
+    border-left: 4px solid var(--accent);
+    transition: all 0.3s ease;
+}
+.info-box h4 {
+    margin: 0 0 10px 0;
+    color: var(--accent);
+    font-size: 1.1rem;
+}
+.info-box p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #ddd;
+    line-height: 1.4;
+}
+/* Нові стилі для Рівня 3 */
+.slider-control { margin: 20px 0; }
+.slider-control label { display: block; font-weight: bold; margin-bottom: 10px; }
+input[type=range] { width: 100%; cursor: pointer; accent-color: var(--accent); }
+
+.meters { display: flex; gap: 20px; margin-top: 15px; }
+.meter { background: #111; padding: 10px; border-radius: 6px; flex: 1; text-align: center; font-weight: bold; border: 1px solid #444;}
+.highlight-red { color: #ff5252; font-size: 1.2rem; }
+.highlight-green { color: #4caf50; font-size: 1.2rem; }
+
+.gate-controls { display: flex; gap: 20px; margin-top: 20px; }
+.gate-controls div { flex: 1; }
+.gate-controls label { display: block; margin-bottom: 5px; font-size: 0.9rem;}
+.gate-controls button { width: 100%; padding: 10px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; transition: 0.2s;}
+
+/* Кнопка для переходу всередині опису */
+.action-btn-inline {
+    background: var(--accent); color: #000; border: none; padding: 8px 15px; 
+    margin-top: 10px; border-radius: 4px; font-weight: bold; cursor: pointer;
+    width: 100%; transition: 0.2s;
+}
+.action-btn-inline:hover { background: #00cca3; transform: scale(1.02); }
+/* Перемикачі логічних вентилів */
+.gate-selector { display: flex; gap: 10px; margin-bottom: 15px; }
+.gate-selector button {
+    flex: 1; padding: 8px; background: #2a2a2a; color: #fff; 
+    border: 1px solid #555; border-radius: 4px; cursor: pointer; transition: 0.3s;
+}
+.gate-selector button.active, .gate-selector button:hover {
+    background: var(--accent); color: #000; font-weight: bold;
+}
+
+/* Анімація потоку електронів для цифрових схем */
+.flow-path {
+    stroke: #ffff00;
+    stroke-width: 4;
+    fill: none;
+    stroke-dasharray: 8, 8;
+    opacity: 0;
+    transition: opacity 0.3s;
+    animation: flowAnim 0.8s linear infinite;
+}
+.flow-path.active { opacity: 1; }
+@keyframes flowAnim {
+    from { stroke-dashoffset: 16; }
+    to { stroke-dashoffset: 0; }
+}
+
+/* Окремі елементи SVG */
+.logic-group { display: none; }
+.logic-group.active { display: block; }
+.transistor-box { fill: #b8860b; transition: fill 0.3s; }
+.transistor-box.on { fill: #ffb300; filter: drop-shadow(0 0 5px #ffb300); }
+.gnd-symbol { stroke: #4caf50; stroke-width: 2; }
+/* --- Стилі для АЛП --- */
+.alu-inputs { display: flex; gap: 20px; margin-bottom: 20px; }
+.input-group { flex: 1; background: #222; padding: 15px; border-radius: 6px; border: 1px solid #444; }
+.input-group label { display: block; margin-bottom: 10px; font-weight: bold; color: #00ffcc; }
+.input-group input { width: 100%; background: #111; color: #fff; border: 1px solid #555; padding: 8px; font-size: 1.2rem; text-align: center; border-radius: 4px;}
+
+.bin-display { background: #000; color: #00ffcc; font-family: monospace; padding: 5px; text-align: center; margin-top: 10px; border-radius: 4px; letter-spacing: 2px;}
+
+.alu-result-box {
+    position: absolute; bottom: 20px; left: 100px;
+    background: #222; padding: 15px; border-radius: 8px; border: 2px solid #00ffcc; text-align: center; width: 150px;
+}
+
+.flags-box {
+    position: absolute; top: 150px; right: 20px;
+    background: #222; padding: 10px; border-radius: 6px; border: 1px solid #ffeb3b;
+}
+.flag { display: flex; align-items: center; gap: 10px; margin: 5px 0; font-family: monospace; font-size: 1rem; color: #fff;}
+.flag .bulb { width: 12px; height: 12px; border-radius: 50%; background: #333; border: 1px solid #777; transition: 0.3s;}
+.flag.active .bulb { background: #ffeb3b; box-shadow: 0 0 10px #ffeb3b; border-color: #fff; }
+/* --- Стилі для Кешу --- */
+.cache-stats { display: flex; gap: 15px; margin-top: 20px; }
+.stat-box { background: #111; padding: 15px; border-radius: 6px; flex: 1; text-align: center; border: 1px solid #444; }
+
+.cache-hierarchy {
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    padding: 20px;
+}
+
+.memory-tier {
+    background: #222;
+    border-left: 5px solid #fff;
+    padding: 10px 15px;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+}
+
+.tier-title { font-weight: bold; color: #fff; width: 150px; }
+.tier-speed { color: #aaa; font-family: monospace; width: 80px; }
+
+.slots {
+    display: flex;
+    gap: 5px;
+    flex: 1;
+    justify-content: flex-end;
+}
+
+.data-slot {
+    width: 30px;
+    height: 30px;
+    background: #444;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    color: #fff;
+}
+
+#data-packet {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background: #ffeb3b;
+    border-radius: 50%;
+    left: -10px;
+    top: 30px; /* Початкова позиція біля Ядра */
+    box-shadow: 0 0 15px #ffeb3b;
+    opacity: 0;
+    transition: all ease-in-out;
+    z-index: 10;
+}

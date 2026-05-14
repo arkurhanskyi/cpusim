@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Інтерактивний Симулятор Процесора</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Інтерактивний Симулятор Архітектури ПК</h1>
+        <nav>
+            <button class="tab-btn active" onclick="switchTab('macro')">1. 3D Процесор</button>
+            <button class="tab-btn" onclick="switchTab('arch')">2. Цикл команд</button>
+            <button class="tab-btn" onclick="switchTab('alu')">3. Робота АЛП</button>
+            <button class="tab-btn" onclick="switchTab('cache')">4. Кеш-пам'ять</button>
+            <button class="tab-btn" onclick="switchTab('micro')">5. Транзистори</button>
+        </nav>
+    </header>
+
+    <main>
+        <!-- РІВЕНЬ 1: 3D -->
+        <section id="macro" class="tab-content active">
+            <div id="canvas-container"></div>
+            <div class="controls-panel">
+                <h3>Дослідження CPU</h3>
+                <p class="hint">🖱️ Крутіть: ліва кнопка<br>🔍 Зум: коліщатко<br>👉 <b>Клікайте на деталі!</b></p>
+                <button id="toggle-lid-btn">Зняти кришку</button>
+                <div class="info-box" id="cpu-part-info">
+                    <h4 id="info-title">Процесор (CPU)</h4>
+                    <p id="info-desc">Це "мозок" комп'ютера. Зніміть кришку, щоб побачити мікроархітектуру.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- РІВЕНЬ 2: АРХІТЕКТУРА -->
+        <section id="arch" class="tab-content">
+            <div class="arch-grid">
+                <div class="arch-panel">
+                    <h3>Тактовий генератор</h3>
+                    <button id="step-btn" class="action-btn">Наступний Такт (Step)</button>
+                    <button id="reset-btn">Скинути</button>
+                    <div class="cycle-status">Фаза: <span id="phase-text" class="highlight">Очікування</span></div>
+                    <h4>Пам'ять (RAM):</h4>
+                    <ul id="ram-list">
+                        <li class="active-inst">0: MOV R1, 5</li><li>1: MOV R2, 3</li>
+                        <li>2: ADD R1, R2</li><li>3: OUT R1</li>
+                    </ul>
+                </div>
+                <div class="arch-diagram">
+                    <div class="block cu" id="block-cu">Пристрій Управління (CU)</div>
+                    <div class="block alu" id="block-alu">АЛП (ALU)</div>
+                    <div class="registers">
+                        <div class="reg" id="reg-r1">R1: <span>0</span></div>
+                        <div class="reg" id="reg-r2">R2: <span>0</span></div>
+                        <div class="reg" id="reg-out">OUT: <span>0</span></div>
+                    </div>
+                    <div id="bus-data" class="bus">Шина даних</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- РІВЕНЬ 3: АЛП -->
+        <section id="alu" class="tab-content">
+            <div class="transistor-container">
+                <div class="panel">
+                    <h3>Дослідження АЛП (Калькулятор ядра)</h3>
+                    <p>АЛП виконує математику та логіку. Він приймає два 8-бітних числа (від 0 до 255), код операції, і видає результат та <b>Прапорці (Flags)</b>.</p>
+                    
+                    <div class="alu-inputs">
+                        <div class="input-group">
+                            <label>Регістр А (0-255):</label>
+                            <input type="number" id="alu-a" value="12" min="0" max="255">
+                            <div class="bin-display" id="bin-a">00001100</div>
+                        </div>
+                        <div class="input-group">
+                            <label>Регістр В (0-255):</label>
+                            <input type="number" id="alu-b" value="5" min="0" max="255">
+                            <div class="bin-display" id="bin-b">00000101</div>
+                        </div>
+                    </div>
+
+                    <h4>Операція (Opcode):</h4>
+                    <div class="gate-selector" id="alu-ops">
+                        <button class="active" onclick="execALU('ADD')">ADD (+)</button>
+                        <button onclick="execALU('SUB')">SUB (-)</button>
+                        <button onclick="execALU('AND')">AND (&)</button>
+                        <button onclick="execALU('OR')">OR (|)</button>
+                        <button onclick="execALU('XOR')">XOR (^)</button>
+                        <button onclick="execALU('SHL')">SHL (<<)</button>
+                    </div>
+                </div>
+
+                <div class="canvas-transistor" style="position: relative;">
+                    <svg width="400" height="350" viewBox="0 0 400 350">
+                        <path d="M 120 20 L 120 80" class="flow-path active" stroke="#00ffcc" stroke-width="6"/>
+                        <path d="M 280 20 L 280 80" class="flow-path active" stroke="#00ffcc" stroke-width="6"/>
+                        <text x="110" y="15" fill="#fff" font-weight="bold">Шина А</text>
+                        <text x="270" y="15" fill="#fff" font-weight="bold">Шина В</text>
+
+                        <polygon points="50,80 170,80 200,120 230,80 350,80 280,220 120,220" fill="#9c27b0" stroke="#d500f9" stroke-width="4"/>
+                        <text x="175" y="160" fill="#fff" font-size="24" font-weight="bold">АЛП</text>
+                        <text id="alu-op-text" x="180" y="185" fill="#fff" font-size="16">ADD</text>
+
+                        <path id="alu-out-flow" d="M 200 220 L 200 290" class="flow-path" stroke="#ffff00" stroke-width="6"/>
+                        <text x="210" y="260" fill="#fff" font-weight="bold">Результат</text>
+                        <path d="M 280 180 L 340 180" class="flow-path active" stroke="#ffeb3b" stroke-width="3" stroke-dasharray="4,4"/>
+                    </svg>
+
+                    <div class="alu-result-box">
+                        <div style="font-size: 0.9rem; color: #aaa;">РЕЗУЛЬТАТ:</div>
+                        <div id="alu-res-dec" style="font-size: 2rem; color: #00ffcc; font-weight: bold;">17</div>
+                        <div id="alu-res-bin" class="bin-display">00010001</div>
+                    </div>
+                    <div class="flags-box">
+                        <div style="font-size: 0.8rem; margin-bottom: 5px; color:#aaa;">STATUS FLAGS:</div>
+                        <div class="flag" id="flag-z"><span class="bulb"></span> Z (Zero)</div>
+                        <div class="flag" id="flag-n"><span class="bulb"></span> N (Negative)</div>
+                        <div class="flag" id="flag-c"><span class="bulb"></span> C (Carry)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- РІВЕНЬ 4: КЕШ -->
+        <section id="cache" class="tab-content">
+            <div class="transistor-container">
+                <div class="panel">
+                    <h3>Дослідження Кешу (Memory Wall)</h3>
+                    <p>Процесор працює у 100 разів швидше за Оперативну пам'ять (RAM). Щоб не чекати, він зберігає найважливіші дані у власному Кеші.</p>
+                    
+                    <div class="cache-controls" style="display:flex; flex-direction:column; gap:10px; margin-top:20px;">
+                        <button id="btn-cache-read-a" class="action-btn" style="background: #9c27b0;">Прочитати змінну [A]</button>
+                        <button id="btn-cache-read-b" class="action-btn" style="background: #00bcd4;">Прочитати змінну [B]</button>
+                        <button id="btn-cache-read-rnd" class="action-btn" style="background: #ff9800;">Прочитати випадкову [?]</button>
+                    </div>
+
+                    <div class="cache-stats">
+                        <div class="stat-box">
+                            <div>Час виконання:</div>
+                            <div id="cache-time" class="highlight-red" style="font-size: 1.5rem;">0 ns</div>
+                        </div>
+                        <div class="stat-box">
+                            <div>Статус:</div>
+                            <div id="cache-status" style="font-size: 1.2rem; font-weight: bold;">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="canvas-transistor">
+                    <div class="cache-hierarchy">
+                        <div class="memory-tier" id="tier-core" style="border-color: #ff5252;">
+                            <div class="tier-title">ЯДРО (Core)</div>
+                            <div class="tier-speed">0.5 ns</div>
+                        </div>
+                        <div class="memory-tier" id="tier-l1" style="border-color: #00bcd4;">
+                            <div class="tier-title">L1 Кеш (Місткість: 1)</div>
+                            <div class="tier-speed">1 ns</div>
+                            <div class="slots" id="slots-l1"></div>
+                        </div>
+                        <div class="memory-tier" id="tier-l2" style="border-color: #1976d2;">
+                            <div class="tier-title">L2 Кеш (Місткість: 2)</div>
+                            <div class="tier-speed">4 ns</div>
+                            <div class="slots" id="slots-l2"></div>
+                        </div>
+                        <div class="memory-tier" id="tier-l3" style="border-color: #0d47a1;">
+                            <div class="tier-title">L3 Кеш (Місткість: 4)</div>
+                            <div class="tier-speed">15 ns</div>
+                            <div class="slots" id="slots-l3"></div>
+                        </div>
+                        <div class="memory-tier" id="tier-ram" style="border-color: #4caf50;">
+                            <div class="tier-title">RAM (ОЗП)</div>
+                            <div class="tier-speed">100 ns</div>
+                            <div class="slots" style="color:#aaa;">Всі дані тут</div>
+                        </div>
+                        <div id="data-packet"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- РІВЕНЬ 5: ТРАНЗИСТОРИ -->
+        <section id="micro" class="tab-content">
+            <!-- Аналоговий -->
+            <div class="transistor-container" style="margin-bottom: 30px;">
+                <div class="panel">
+                    <h3>Експеримент 1: Регулювання струму</h3>
+                    <p>MOSFET — це електронний "кран". Змінюючи напругу на затворі, ви регулюєте силу струму.</p>
+                    <div class="slider-control">
+                        <label>Напруга (Gate): <span id="volt-val" class="highlight">0.0 V</span></label>
+                        <input type="range" id="voltage-slider" min="0" max="5" step="0.1" value="0">
+                    </div>
+                    <div class="meters">
+                        <div class="meter">Струм: <br><span id="amp-val" class="highlight-red">0.0 мА</span></div>
+                        <div class="meter">Стан: <br><span id="state-val" style="color:#ff5252;">ВИМКНЕНИЙ</span></div>
+                    </div>
+                </div>
+                <div class="canvas-transistor">
+                    <svg width="500" height="250" viewBox="0 0 500 250">
+                        <rect x="50" y="150" width="400" height="80" fill="#3b3b3b"/>
+                        <text x="220" y="200" fill="#fff">P-тип (Підкладка)</text>
+                        <rect x="80" y="150" width="80" height="50" fill="#2d8a4e"/>
+                        <text x="95" y="180" fill="#fff">Витік (N)</text>
+                        <rect x="340" y="150" width="80" height="50" fill="#2d8a4e"/>
+                        <text x="360" y="180" fill="#fff">Стік (N)</text>
+                        <rect x="190" y="135" width="120" height="15" fill="#a0a0a0"/>
+                        <rect x="190" y="110" width="120" height="25" fill="#b8860b"/>
+                        <text x="225" y="128" fill="#000" font-weight="bold">Затвор</text>
+                        <rect id="electrons-channel" x="160" y="150" width="180" height="0" fill="#00ffff" opacity="0"/>
+                        <circle class="el-analog" cx="100" cy="160" r="5" fill="#ffff00" opacity="0"/>
+                        <circle class="el-analog" cx="250" cy="160" r="5" fill="#ffff00" opacity="0"/>
+                        <circle class="el-analog" cx="400" cy="160" r="5" fill="#ffff00" opacity="0"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- СТЕНД 2: Логічні вентилі -->
+            <div class="transistor-container">
+                <div class="panel">
+                    <h3>Експеримент 2: Базова логіка (Вентилі)</h3>
+                    <div class="gate-selector">
+                        <button class="active" onclick="setGate('AND')">AND (І)</button>
+                        <button onclick="setGate('OR')">OR (АБО)</button>
+                        <button onclick="setGate('NOT')">NOT (НІ)</button>
+                    </div>
+                    
+                    <p id="gate-desc"><b>Послідовне з'єднання.</b> Струм пройде тільки якщо увімкнути Транзистор А <b>І</b> Транзистор В.</p>
+                    
+                    <div class="gate-controls">
+                        <div>
+                            <label>Вхід А (Транз. А):</label>
+                            <button id="btn-ta" class="btn-off">0 (Вимк)</button>
+                        </div>
+                        <div id="control-b">
+                            <label>Вхід В (Транз. В):</label>
+                            <button id="btn-tb" class="btn-off">0 (Вимк)</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="canvas-transistor">
+                    <svg width="500" height="200" viewBox="0 0 500 200">
+                        <!-- Лампочка (Вихід) - Спільна для всіх -->
+                        <circle id="out-bulb" cx="440" cy="100" r="20" fill="#333" stroke="#fff" stroke-width="2"/>
+                        <text id="out-text" x="435" y="105" fill="#fff" font-weight="bold">0</text>
+
+                        <!-- ================= ВЕНТИЛЬ AND ================= -->
+                        <g id="svg-and" class="logic-group active">
+                            <!-- Дроти -->
+                            <rect x="20" y="95" width="400" height="10" fill="#555"/>
+                            <text x="5" y="90" fill="#fff" font-weight="bold">VCC</text>
+                            
+                            <!-- Транзистори -->
+                            <rect id="and-ta" x="120" y="85" width="40" height="30" class="transistor-box"/>
+                            <text x="125" y="75" fill="#fff">Tr A</text>
+                            
+                            <rect id="and-tb" x="280" y="85" width="40" height="30" class="transistor-box"/>
+                            <text x="285" y="75" fill="#fff">Tr B</text>
+
+                            <!-- Потоки електронів -->
+                            <path id="flow-and-1" d="M 20 100 L 120 100" class="flow-path active"/> <!-- VCC завжди є -->
+                            <path id="flow-and-2" d="M 160 100 L 280 100" class="flow-path"/> <!-- Після A -->
+                            <path id="flow-and-3" d="M 320 100 L 420 100" class="flow-path"/> <!-- Після B -->
+                        </g>
+
+                        <!-- ================= ВЕНТИЛЬ OR ================= -->
+                        <g id="svg-or" class="logic-group">
+                            <text x="5" y="95" fill="#fff" font-weight="bold">VCC</text>
+                            <rect x="20" y="95" width="60" height="10" fill="#555"/> <!-- Вхідна магістраль -->
+                            
+                            <!-- Розгалуження вгору (Tr A) -->
+                            <rect x="70" y="55" width="10" height="50" fill="#555"/>
+                            <rect x="70" y="55" width="250" height="10" fill="#555"/>
+                            <rect id="or-ta" x="180" y="45" width="40" height="30" class="transistor-box"/>
+                            <text x="185" y="35" fill="#fff">Tr A</text>
+
+                            <!-- Розгалуження вниз (Tr B) -->
+                            <rect x="70" y="105" width="10" height="40" fill="#555"/>
+                            <rect x="70" y="135" width="250" height="10" fill="#555"/>
+                            <rect id="or-tb" x="180" y="125" width="40" height="30" class="transistor-box"/>
+                            <text x="185" y="175" fill="#fff">Tr B</text>
+
+                            <!-- Злиття потоків -->
+                            <rect x="310" y="55" width="10" height="90" fill="#555"/>
+                            <rect x="310" y="95" width="110" height="10" fill="#555"/>
+
+                            <!-- Потоки електронів -->
+                            <path d="M 20 100 L 75 100" class="flow-path active"/>
+                            <path d="M 75 100 L 75 60 L 180 60" class="flow-path active"/> <!-- До A -->
+                            <path d="M 75 100 L 75 140 L 180 140" class="flow-path active"/> <!-- До B -->
+                            
+                            <path id="flow-or-a" d="M 220 60 L 315 60 L 315 100" class="flow-path"/> <!-- Після A -->
+                            <path id="flow-or-b" d="M 220 140 L 315 140 L 315 100" class="flow-path"/> <!-- Після B -->
+                            <path id="flow-or-out" d="M 315 100 L 420 100" class="flow-path"/> <!-- На вихід -->
+                        </g>
+
+                        <!-- ================= ВЕНТИЛЬ NOT ================= -->
+                        <g id="svg-not" class="logic-group">
+                            <!-- Схема з Pull-up резистором -->
+                            <text x="5" y="65" fill="#fff" font-weight="bold">VCC</text>
+                            <!-- Резистор -->
+                            <rect x="50" y="55" width="60" height="10" fill="#8d6e63"/> 
+                            <text x="55" y="45" fill="#aaa" font-size="12">Резистор</text>
+                            
+                            <!-- Провід до лампи -->
+                            <rect x="110" y="55" width="310" height="10" fill="#555"/>
+                            
+                            <!-- Відгалуження на транзистор (GND) -->
+                            <rect x="250" y="55" width="10" height="100" fill="#555"/>
+                            <rect id="not-ta" x="235" y="90" width="40" height="30" class="transistor-box"/>
+                            <text x="285" y="110" fill="#fff">Tr A</text>
+
+                            <!-- Земля (GND) -->
+                            <path d="M 235 155 L 275 155 M 245 165 L 265 165 M 250 175 L 260 175" class="gnd-symbol"/>
+                            <text x="280" y="165" fill="#4caf50" font-weight="bold">GND</text>
+
+                            <!-- Потоки -->
+                            <path d="M 20 60 L 255 60" class="flow-path active"/> <!-- Від VCC до вузла -->
+                            <path id="flow-not-out" d="M 255 60 L 420 60" class="flow-path"/> <!-- До лампочки (коли вимк) -->
+                            <path id="flow-not-gnd" d="M 255 60 L 255 155" class="flow-path"/> <!-- До землі (коли увімк) -->
+                            
+                            <!-- Лампочка для NOT (зміщена вище) -->
+                            <circle id="out-bulb-not" cx="440" cy="60" r="20" fill="#333" stroke="#fff" stroke-width="2"/>
+                            <text id="out-text-not" x="435" y="65" fill="#fff" font-weight="bold">0</text>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+        </section>
+    </main>
+    <script src="app.js"></script>
+</body>
+</html>
